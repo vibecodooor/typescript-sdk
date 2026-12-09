@@ -54,6 +54,24 @@ describe('buildOAuthProtectedResourceMetadata', () => {
         ).not.toThrow();
     });
 
+    it('exempts the IPv6 loopback address', () => {
+        expect(() =>
+            buildOAuthProtectedResourceMetadata({ ...options, oauthMetadata: { ...oauthMetadata, issuer: 'http://[::1]:9000/' } })
+        ).not.toThrow();
+    });
+
+    it.each(['ftp://localhost/', 'javascript://127.0.0.1/'])('rejects the non-HTTP issuer %s, even with the escape hatch', issuer => {
+        for (const dangerouslyAllowInsecureIssuerUrl of [false, true]) {
+            expect(() =>
+                buildOAuthProtectedResourceMetadata({
+                    ...options,
+                    dangerouslyAllowInsecureIssuerUrl,
+                    oauthMetadata: { ...oauthMetadata, issuer }
+                })
+            ).toThrow('Issuer URL must be HTTPS');
+        }
+    });
+
     it('rejects issuer URLs with fragments or query strings', () => {
         expect(() =>
             buildOAuthProtectedResourceMetadata({

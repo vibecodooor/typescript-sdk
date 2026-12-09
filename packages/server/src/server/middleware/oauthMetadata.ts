@@ -46,7 +46,8 @@ export interface AuthMetadataOptions {
 
 function checkIssuerUrl(issuer: URL, allowInsecure: boolean | undefined): void {
     // RFC 8414 technically does not permit a localhost HTTPS exemption, but it is necessary for local testing.
-    if (issuer.protocol !== 'https:' && issuer.hostname !== 'localhost' && issuer.hostname !== '127.0.0.1' && !allowInsecure) {
+    const loopback = issuer.hostname === 'localhost' || issuer.hostname === '127.0.0.1' || issuer.hostname === '[::1]';
+    if (issuer.protocol !== 'https:' && (issuer.protocol !== 'http:' || (!loopback && !allowInsecure))) {
         throw new Error('Issuer URL must be HTTPS');
     }
     if (issuer.hash) {
