@@ -35,9 +35,20 @@ describe('@modelcontextprotocol/node validation guards', () => {
             );
         });
 
-        test('allows an allowed Host header (port-agnostic)', () => {
+        test.each(['evil.com@localhost', 'localhost/foo', 'localhost:3000?x=1', 'localhost#frag', 'localhost\\'])(
+            'blocks a Host header with extra URL components (%s)',
+            host => {
+                const guard = localhostHostValidation();
+                const { req, res, writeHead } = fakeReqRes({ host });
+
+                expect(guard(req, res)).toBe(false);
+                expect(writeHead).toHaveBeenCalledWith(403, { 'Content-Type': 'application/json' });
+            }
+        );
+
+        test.each(['127.0.0.1:8080', '[::1]:8080', 'localhost:3000'])('allows an allowlisted Host header (%s)', host => {
             const guard = localhostHostValidation();
-            const { req, res, writeHead } = fakeReqRes({ host: '127.0.0.1:8080' });
+            const { req, res, writeHead } = fakeReqRes({ host });
 
             expect(guard(req, res)).toBe(true);
             expect(writeHead).not.toHaveBeenCalled();

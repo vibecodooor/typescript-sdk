@@ -20,6 +20,24 @@ describe('validateOriginHeader', () => {
         expect(validateOriginHeader('http://[::1]:8080', localhostAllowedOrigins()).ok).toBe(true);
     });
 
+    it.each([
+        'http://evil.com@localhost:3000',
+        'http://localhost:3000/path?q=1',
+        'http://localhost:3000?q=1',
+        'http://localhost:3000#frag',
+        'http://localhost:3000/',
+        'http://localhost:3000\\',
+        'http://localhost:3000?',
+        'http://localhost:3000#',
+        'http://@localhost:3000',
+        'chrome-extension://abcdefghijklmnopabcdefghijklmnop/path'
+    ])('rejects an Origin with extra URL components (%s)', origin => {
+        expect(validateOriginHeader(origin, [...localhostAllowedOrigins(), 'chrome-extension://*'])).toMatchObject({
+            ok: false,
+            errorCode: 'invalid_origin_header'
+        });
+    });
+
     it('rejects origins whose hostname is not on the allowlist', () => {
         const result = validateOriginHeader('http://evil.example.com', localhostAllowedOrigins());
         expect(result.ok).toBe(false);

@@ -24,6 +24,10 @@ export function validateHostHeader(hostHeader: string | null | undefined, allowe
     try {
         hostname = new URL(`http://${hostHeader}`).hostname;
     } catch {
+        hostname = '';
+    }
+
+    if (!hostname || /[/\\@?#\s]/.test(hostHeader)) {
         return { ok: false, errorCode: 'invalid_host_header', message: `Invalid Host header: ${hostHeader}`, hostHeader };
     }
 

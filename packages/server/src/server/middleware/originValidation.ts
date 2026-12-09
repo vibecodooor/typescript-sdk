@@ -45,18 +45,15 @@ export function validateOriginHeader(originHeader: string | null | undefined, al
         return { ok: true };
     }
 
-    let hostname: string;
-    let scheme: string;
+    let url: URL;
     try {
-        const url = new URL(originHeader);
-        hostname = url.hostname;
-        scheme = url.protocol;
+        url = new URL(originHeader);
     } catch {
         return { ok: false, errorCode: 'invalid_origin_header', message: `Invalid Origin header: ${originHeader}`, originHeader };
     }
-    if (hostname === '') {
-        // Opaque origins ("null") and other non-hierarchical values parse without a
-        // hostname; they can never be allowlisted.
+    const { hostname, protocol: scheme } = url;
+    // Check the raw value because URL normalizes some extra components away.
+    if (!hostname || !/^[a-z][a-z\d+.-]*:\/\/[^/\\@?#\s]+$/i.test(originHeader)) {
         return { ok: false, errorCode: 'invalid_origin_header', message: `Invalid Origin header: ${originHeader}`, originHeader };
     }
 
